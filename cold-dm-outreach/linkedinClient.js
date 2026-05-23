@@ -203,10 +203,14 @@ async function extractVisibleConnections(page, { maxComposeAnchors = 0, tailWind
 
 async function scrollOnce(page) {
     await page.evaluate(() => {
+        // ⚡ Bolt: Check geometric properties first to avoid calling window.getComputedStyle on every single DOM node.
         const scrollableElements = Array.from(document.querySelectorAll('*'))
             .filter((element) => {
+                if (element.scrollHeight <= element.clientHeight + 80) {
+                    return false;
+                }
                 const style = window.getComputedStyle(element);
-                return /(auto|scroll)/.test(style.overflowY) && element.scrollHeight > element.clientHeight + 80;
+                return /(auto|scroll)/.test(style.overflowY);
             })
             .sort((left, right) => (right.scrollHeight - right.clientHeight) - (left.scrollHeight - left.clientHeight));
 
