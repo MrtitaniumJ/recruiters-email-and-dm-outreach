@@ -248,12 +248,22 @@ async function collectConnections(page, maxScrollSteps, maxConnectionsToSync) {
         }
 
         await page.evaluate(() => {
-            const scrollableElements = Array.from(document.querySelectorAll('*'))
-                .filter((element) => {
+            const elements = document.querySelectorAll('*');
+            const scrollableElements = [];
+
+            // ⚡ Bolt: Using standard for loop and checking fast geometric properties (scrollHeight)
+            // BEFORE expensive getComputedStyle calls to avoid thousands of unnecessary reflows.
+            for (let i = 0; i < elements.length; i++) {
+                const element = elements[i];
+                if (element.scrollHeight > element.clientHeight + 80) {
                     const style = window.getComputedStyle(element);
-                    return /(auto|scroll)/.test(style.overflowY) && element.scrollHeight > element.clientHeight + 80;
-                })
-                .sort((left, right) => (right.scrollHeight - right.clientHeight) - (left.scrollHeight - left.clientHeight));
+                    if (/(auto|scroll)/.test(style.overflowY)) {
+                        scrollableElements.push(element);
+                    }
+                }
+            }
+
+            scrollableElements.sort((left, right) => (right.scrollHeight - right.clientHeight) - (left.scrollHeight - left.clientHeight));
 
             const target = scrollableElements[0] || document.scrollingElement || document.documentElement || document.body;
             target.scrollBy(0, Math.max(window.innerHeight, 900));
