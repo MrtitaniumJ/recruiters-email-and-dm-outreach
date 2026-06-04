@@ -374,17 +374,23 @@ function parseConnectedOnDate(connectedOnRaw) {
     return parsed.toISOString().split('T')[0];
 }
 
+// ⚡ Bolt: Helper function to replace higher-order array methods (.filter.map) in a hot path
+// with a standard for loop to avoid anonymous function allocation overhead.
+function getMatches(text, patterns) {
+    const matches = [];
+    for (let i = 0; i < patterns.length; i++) {
+        if (patterns[i].test(text)) {
+            matches.push(patterns[i].source);
+        }
+    }
+    return matches;
+}
+
 function scoreConnection(connection) {
     const searchableText = `${connection.headline} ${connection.additionalDetails}`.trim();
-    const strongMatches = RELEVANCE_RULES.strongPatterns
-        .filter((pattern) => pattern.test(searchableText))
-        .map((pattern) => pattern.source);
-    const softMatches = RELEVANCE_RULES.softPatterns
-        .filter((pattern) => pattern.test(searchableText))
-        .map((pattern) => pattern.source);
-    const negativeMatches = RELEVANCE_RULES.negativePatterns
-        .filter((pattern) => pattern.test(searchableText))
-        .map((pattern) => pattern.source);
+    const strongMatches = getMatches(searchableText, RELEVANCE_RULES.strongPatterns);
+    const softMatches = getMatches(searchableText, RELEVANCE_RULES.softPatterns);
+    const negativeMatches = getMatches(searchableText, RELEVANCE_RULES.negativePatterns);
     const matchScore = (strongMatches.length * 2) + softMatches.length - negativeMatches.length;
 
     let relevanceLabel = 'Not Relevant';
