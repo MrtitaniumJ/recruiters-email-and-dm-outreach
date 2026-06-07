@@ -9,3 +9,7 @@
 ## 2024-05-25 - Puppeteer page.evaluate Array Allocations
 **Learning:** Allocating large arrays or compiling regexes inside helper functions defined within a Puppeteer `page.evaluate` block can cause severe performance degradation when those helpers are invoked in a hot loop (like traversing every DOM node). This forces the browser's JavaScript engine to repeatedly allocate memory and trigger garbage collection on the main thread.
 **Action:** Always hoist static arrays, configurations, and regex compilations to the outermost scope of the `page.evaluate` block so they are initialized only once per page context.
+
+## 2024-05-26 - Filtering DOM Nodes with getComputedStyle
+**Learning:** When filtering large DOM node lists in Puppeteer's `page.evaluate` to find visible or scrollable elements, using `window.getComputedStyle(element)` indiscriminately forces the browser to recalculate styles repeatedly, causing significant CPU overhead and performance degradation.
+**Action:** Always perform fast geometric property checks (like `element.scrollHeight > element.clientHeight` or `element.offsetWidth > 0`) first to short-circuit the condition. Only invoke `window.getComputedStyle(element)` on the small subset of elements that pass the geometric check.
