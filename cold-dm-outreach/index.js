@@ -248,10 +248,12 @@ async function collectConnections(page, maxScrollSteps, maxConnectionsToSync) {
         }
 
         await page.evaluate(() => {
+            // ⚡ Bolt: Fast geometric property checks before expensive style computations
             const scrollableElements = Array.from(document.querySelectorAll('*'))
                 .filter((element) => {
+                    if (element.scrollHeight <= element.clientHeight + 80) return false;
                     const style = window.getComputedStyle(element);
-                    return /(auto|scroll)/.test(style.overflowY) && element.scrollHeight > element.clientHeight + 80;
+                    return /(auto|scroll)/.test(style.overflowY);
                 })
                 .sort((left, right) => (right.scrollHeight - right.clientHeight) - (left.scrollHeight - left.clientHeight));
 
