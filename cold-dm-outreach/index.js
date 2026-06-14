@@ -374,17 +374,23 @@ function parseConnectedOnDate(connectedOnRaw) {
     return parsed.toISOString().split('T')[0];
 }
 
+// ⚡ Bolt: Using a standard for loop instead of .filter().map() in the hot path
+// to avoid anonymous function allocation overhead during regex evaluation.
+function getPatternMatches(patterns, text) {
+    const matches = [];
+    for (let i = 0; i < patterns.length; i++) {
+        if (patterns[i].test(text)) {
+            matches.push(patterns[i].source);
+        }
+    }
+    return matches;
+}
+
 function scoreConnection(connection) {
     const searchableText = `${connection.headline} ${connection.additionalDetails}`.trim();
-    const strongMatches = RELEVANCE_RULES.strongPatterns
-        .filter((pattern) => pattern.test(searchableText))
-        .map((pattern) => pattern.source);
-    const softMatches = RELEVANCE_RULES.softPatterns
-        .filter((pattern) => pattern.test(searchableText))
-        .map((pattern) => pattern.source);
-    const negativeMatches = RELEVANCE_RULES.negativePatterns
-        .filter((pattern) => pattern.test(searchableText))
-        .map((pattern) => pattern.source);
+    const strongMatches = getPatternMatches(RELEVANCE_RULES.strongPatterns, searchableText);
+    const softMatches = getPatternMatches(RELEVANCE_RULES.softPatterns, searchableText);
+    const negativeMatches = getPatternMatches(RELEVANCE_RULES.negativePatterns, searchableText);
     const matchScore = (strongMatches.length * 2) + softMatches.length - negativeMatches.length;
 
     let relevanceLabel = 'Not Relevant';
