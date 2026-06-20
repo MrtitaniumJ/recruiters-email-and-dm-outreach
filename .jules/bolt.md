@@ -9,3 +9,7 @@
 ## 2024-05-25 - Puppeteer page.evaluate Array Allocations
 **Learning:** Allocating large arrays or compiling regexes inside helper functions defined within a Puppeteer `page.evaluate` block can cause severe performance degradation when those helpers are invoked in a hot loop (like traversing every DOM node). This forces the browser's JavaScript engine to repeatedly allocate memory and trigger garbage collection on the main thread.
 **Action:** Always hoist static arrays, configurations, and regex compilations to the outermost scope of the `page.evaluate` block so they are initialized only once per page context.
+
+## 2024-05-26 - Sequential vs Concurrent External API Fetches
+**Learning:** In operations that interact with multiple external URLs (like scraping career pages in `campaignAutomation.js`), awaiting each fetch sequentially using a `for...of` loop creates an unnecessary bottleneck, summing up the network latency for every request.
+**Action:** When fetching from external APIs that are independent of each other, utilize `Promise.all` alongside `.map()` to process the requests concurrently. This significantly reduces total latency and execution time.

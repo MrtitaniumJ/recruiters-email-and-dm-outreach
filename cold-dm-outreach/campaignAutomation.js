@@ -197,7 +197,9 @@ async function runJobMatcher(connections, config) {
 
     console.log(`🔎 Job matcher: checking ${companiesToCheck.size} configured company career pages...`);
 
-    for (const [companyKey, companyConfig] of companiesToCheck.entries()) {
+    // ⚡ Bolt: Using Promise.all with .map to process company career pages concurrently.
+    // This minimizes total latency compared to awaiting each fetch sequentially in a for...of loop.
+    await Promise.all(Array.from(companiesToCheck.entries()).map(async ([companyKey, companyConfig]) => {
         const keywords = Array.isArray(companyConfig.keywords) && companyConfig.keywords.length > 0
             ? companyConfig.keywords
             : config.jobMatcher.defaultKeywords;
@@ -232,7 +234,7 @@ async function runJobMatcher(connections, config) {
 
             console.log(`   • ${companyConfig.company}: job check failed`);
         }
-    }
+    }));
 
     return results;
 }
