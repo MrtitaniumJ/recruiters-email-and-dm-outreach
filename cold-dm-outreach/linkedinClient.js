@@ -205,8 +205,12 @@ async function scrollOnce(page) {
     await page.evaluate(() => {
         const scrollableElements = Array.from(document.querySelectorAll('*'))
             .filter((element) => {
+                // ⚡ Bolt: Fast geometric property check before expensive getComputedStyle call
+                if (element.scrollHeight <= element.clientHeight + 80) {
+                    return false;
+                }
                 const style = window.getComputedStyle(element);
-                return /(auto|scroll)/.test(style.overflowY) && element.scrollHeight > element.clientHeight + 80;
+                return /(auto|scroll)/.test(style.overflowY);
             })
             .sort((left, right) => (right.scrollHeight - right.clientHeight) - (left.scrollHeight - left.clientHeight));
 
@@ -432,6 +436,11 @@ async function clickSendButton(page) {
             }
 
             if (button.disabled) {
+                return false;
+            }
+
+            // ⚡ Bolt: Fast geometric visibility check before expensive getComputedStyle call
+            if (button.offsetWidth === 0 || button.offsetHeight === 0) {
                 return false;
             }
 
