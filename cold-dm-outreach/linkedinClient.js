@@ -203,10 +203,13 @@ async function extractVisibleConnections(page, { maxComposeAnchors = 0, tailWind
 
 async function scrollOnce(page) {
     await page.evaluate(() => {
+        // ⚡ Bolt: Fast geometric property check before invoking expensive window.getComputedStyle
+        // to avoid unnecessary reflows and layout trashing when traversing all DOM nodes.
         const scrollableElements = Array.from(document.querySelectorAll('*'))
             .filter((element) => {
+                if (element.scrollHeight <= element.clientHeight + 80) return false;
                 const style = window.getComputedStyle(element);
-                return /(auto|scroll)/.test(style.overflowY) && element.scrollHeight > element.clientHeight + 80;
+                return /(auto|scroll)/.test(style.overflowY);
             })
             .sort((left, right) => (right.scrollHeight - right.clientHeight) - (left.scrollHeight - left.clientHeight));
 
@@ -432,6 +435,11 @@ async function clickSendButton(page) {
             }
 
             if (button.disabled) {
+                return false;
+            }
+
+            // ⚡ Bolt: Fast geometric property check before invoking expensive window.getComputedStyle
+            if (button.offsetWidth === 0 || button.offsetHeight === 0) {
                 return false;
             }
 
