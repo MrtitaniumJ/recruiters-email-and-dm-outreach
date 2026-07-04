@@ -248,14 +248,30 @@ async function collectConnections(page, maxScrollSteps, maxConnectionsToSync) {
         }
 
         await page.evaluate(() => {
-            const scrollableElements = Array.from(document.querySelectorAll('*'))
-                .filter((element) => {
-                    const style = window.getComputedStyle(element);
-                    return /(auto|scroll)/.test(style.overflowY) && element.scrollHeight > element.clientHeight + 80;
-                })
-                .sort((left, right) => (right.scrollHeight - right.clientHeight) - (left.scrollHeight - left.clientHeight));
+            // Bolt: Replaced expensive .filter().sort() and window.getComputedStyle() with a single-pass loop
+            // and fast geometric checks to avoid forced synchronous layout thrashing.
+            let bestElement = null;
+            let maxScrollSpace = 0;
+            const elements = document.querySelectorAll('*');
 
-            const target = scrollableElements[0] || document.scrollingElement || document.documentElement || document.body;
+            for (let i = 0; i < elements.length; i++) {
+                const element = elements[i];
+                const scrollSpace = element.scrollHeight - element.clientHeight;
+
+                // Fast geometric check first
+                if (scrollSpace > 80) {
+                    // Expensive check only if necessary
+                    const style = window.getComputedStyle(element);
+                    if (/(auto|scroll)/.test(style.overflowY)) {
+                        if (scrollSpace > maxScrollSpace) {
+                            maxScrollSpace = scrollSpace;
+                            bestElement = element;
+                        }
+                    }
+                }
+            }
+
+            const target = bestElement || document.scrollingElement || document.documentElement || document.body;
             target.scrollBy(0, Math.max(window.innerHeight, 900));
         });
 
