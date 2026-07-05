@@ -9,3 +9,7 @@
 ## 2024-05-25 - Puppeteer page.evaluate Array Allocations
 **Learning:** Allocating large arrays or compiling regexes inside helper functions defined within a Puppeteer `page.evaluate` block can cause severe performance degradation when those helpers are invoked in a hot loop (like traversing every DOM node). This forces the browser's JavaScript engine to repeatedly allocate memory and trigger garbage collection on the main thread.
 **Action:** Always hoist static arrays, configurations, and regex compilations to the outermost scope of the `page.evaluate` block so they are initialized only once per page context.
+
+## 2024-05-26 - Optimizing Chained Array Methods in Hot Paths
+**Learning:** Chaining `.filter().map()` on arrays inside frequently executed functions (like `scoreConnection` in `index.js`) introduces significant overhead due to multiple anonymous function allocations and intermediate array creations. This can cause performance bottlenecks in large loops.
+**Action:** Replace chained higher-order array methods with a single-pass `for` loop helper function (e.g., `getPatternMatches`) to avoid intermediate allocations and reduce CPU overhead in hot paths.
